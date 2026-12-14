@@ -1,0 +1,3 @@
+@echo off
+echo Starting...
+call mvnw.cmd -q spring-boot:run
