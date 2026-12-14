@@ -37,7 +37,7 @@ Det som händer när formuläret är skickat:
 
 - Den kollar om den är tillgänglig med `BookingService`
 
-- Returnerar en model svaret.
+- Returnerar en model med svaret.
 
 
 ## 2. Kotlin jämfört med Java
