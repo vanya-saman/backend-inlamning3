@@ -95,3 +95,46 @@ country_code = user.country.let{ countryService.resolveCountryCode(it) }
 ```
 
 Om country är null, så händer inget, och country_code blir null.
+
+## 3. Förbättra find()-funktionen
+
+### a. Vilket problem kan uppstå med den ursprungliga implementationen om den efterfrågade platsen inte finns?
+
+I min ursprungliga metod så använde jag `find()` metoden för en lista som returnerar `null` om elementet inte hittas, och därför var returtypen `Seat?`
+
+```
+fun find(row: Char, num: Int): Seat?{
+    return seats.find { it.row == row && it.number == num }
+}
+```
+
+Problemet som kan uppstå här är att alla metoder som använder denna metod måste hantera null.
+
+Då kan MainController hantera det på detta vis
+```
+val foundSeat = theaterService.find(row, number)
+
+if (foundSeat == null) {
+    data.result = "No seat found for $row - $number"
+} else {
+    if (bookingService.isSeatFree(seat)){
+        data.result = "$seat is available"
+    } else {
+        data.result = "$seat is not available"
+    }
+}
+model["bean"] = data
+return "SeatBooking"
+```
+
+
+
+Hade denna metod endast returnerat `Seat` skulle den bli tvungen att kasta ett undantag om den inte hittar elementet, som skulle behöva fångas i MainController.
+
+```
+fun find(row: Char, num: Int): Seat {
+    return seats.find { it.row == row && it.number == num }
+        ?: throw NoSuchElementException("No seat found for row $row, number $num")
+}
+```
+
