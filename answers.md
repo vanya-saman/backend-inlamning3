@@ -1,3 +1,5 @@
+# Del 1: Kotlin och Spring Boot
+
 ## Förklara syftet med MainController i applikationen. 
  *Beskriv hur controllern samverkar med:*
 - *Modellen (Model).*
@@ -133,8 +135,6 @@ model["bean"] = data
 return "SeatBooking"
 ```
 
-
-
 Hade denna metod endast returnerat `Seat` skulle den bli tvungen att kasta ett undantag om den inte hittar elementet, som skulle behöva fångas i MainController.
 
 ```
@@ -144,3 +144,85 @@ fun find(row: Char, num: Int): Seat {
 }
 ```
 
+# Del 2: Kotlin JPA övningar
+
+### 1. Seat och SeatRepository
+- Förklara rollen av Seat-entiteten och SeatRepository i applikationen. Hur interagerar de med Hibernate?
+- Beskriv hur de samverkar med Hibernate och databasen.
+
+`Seat` är ett `@Entity` objekt som sparas i databasen. Istället för att spara alla platser i minnet i en lista, så kan man spara den i en databas, och då behöver man mappa klassen till en databastabell.
+
+`SeatRepository` är interfacet som tillåter en att skapa databasfrågor för att läsa och skriva till databasen.
+
+Man kan använda de frågor som är inbyggda, som `findAll()` eller skriva egna, antingen genom metodnamn eller med `@Query`. Eftersom SeatRepository är ett interface betyder det av själva implementationen av databasfrågorna från Kotlin till databasen är skött av Spring.
+
+Detta är allt jag behöver skriva för att få fungerande ORM i applikationen. Spring själv hanterar kommunikation med den egentliga databasen, så inga större ändringar i koden skulle behövas om jag bytte från H2 till t.ex Postgres eller SQLite.
+
+### 2. Nullsäkerhet i Kotlin och JPA
+Hur fungerar null-säkerhet i Kotlin? Förklara särskilt:
+- Skillnaden mellan en nullable och en non-nullable variabel.
+- Varför ett databasgenererat ID kan behöva vara nullable i en JPA-entitet.
+- Hur man kan hantera ett värde som eventuellt är null.
+
+Null-säkerhet hanteras mycket likt TypeScript, där null är ett värde som måste deklareras, och därmed måste hanteras.
+
+Om jag skriver `var name:String = "Bob"` så har jag null-säkerhet eftersom `name` aldrig får bli null. Kompilatorn skulle inte tillåta det. Jag måste markera variabeln med typen `String?` för att tillåta null som värde.
+
+Med `String?` så måste jag alltid hantera null innan jag gör några operationer på variabeln som inte stödjer null.
+
+T.ex
+```
+fun stringContainsA(name: String?):Boolean {
+    return name.contains("A") <--- kompilatorn kommer inte tillåta detta.
+}
+
+fun stringContainsA(name: String?):Boolean {
+    return name?.contains("A") ?: false <--- Nu fungerar det
+}
+```
+Skulle funktionen inte stödja null-värden kan man inte skicka en `String?` till den
+
+```
+fun stringContainsA(name: String):Boolean {
+    return name.contains("A")
+}
+
+val name:String? = null
+stringContainsA(name) <--- Kompilatorn tillåter inte detta
+```
+
+På så sätt tvingar kotlin-kompilatorn dig att göra rätt. Med Java så tvingas man inte skriva null-säker kod, vilket är varför *NullPointerException* är så vanligt.
+
+### Varför ett databasgenererat ID kan behöva vara nullable i en JPA-entitet.
+
+Detta behövs om ID:et genereras först när objektet sparas i databasen, inte när objektet instansieras.
+
+`val seat = Seat(row='A' ...) <--- seat.id är just nu null`
+
+`seatRepository.save(seat) <--- Nu har seat ett ID`
+
+Dvs att ID måste vara mutable med null som startvärde.
+
+Om ID:et skapas vid instansiering så behöver det inte vara null.
+
+### 3. Skapa initial data
+
+*Vad gör funktionen createInitialData() i MainController?*
+
+### Varifrån kommer informationen om platserna?
+
+Den kommer från `theaterService.createSeats()` där alla platser sparas i en lista och returneras.
+
+### Vad gör seatRepository.saveAll()?
+
+Den tar en `Collection` och sparar alla element i databasen. Om ett element redan finns, så uppdateras den raden istället.
+
+### Hur sparas informationen i databasen?
+
+Jag skapar en separat lista som filtrerar bort alla säten som redan är sparade i databasen, och sparar endast de som inte redan finns.
+
+`val seatsToSave = allSeats.filter { !savedSeats.contains("${it.row}${it.num}") }`
+
+Egentligen skulle detta kunna undvikas med ett determenistiskt primärnyckel från `row` och `number`
+
+- Vad händer när funktionen anropar homePage(model)?
