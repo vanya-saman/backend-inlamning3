@@ -69,19 +69,17 @@ I spring så har man stor användning av Entity-klasser, och dessa är alltid my
 ```
 @Entity
 class Seat(
-@Column(name = "seat_row")
-var row: Char,
-var num: Int,
-var price: Double,
-var description: String
+    @Column(name = "seat_row")
+    var row: Char,
+    var num: Int,
+    var price: Double,
+    var description: String
 ) {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    var id: Long? = null
+    var id: String = "$row$num" // A nice deterministic primary key
 
-    override fun toString(): String = 
-        "Seat $row-$num $$price ($description)"
+    override fun toString(): String = "Seat $row-$num $$price ($description)"
 }
 ```
 Jag vågar inte skriva detta i Java, eftersom det skulle fylla hela denna dokument.
@@ -146,7 +144,7 @@ fun find(row: Char, num: Int): Seat {
 
 # Del 2: Kotlin JPA övningar
 
-### 1. Seat och SeatRepository
+## 1. Seat och SeatRepository
 - Förklara rollen av Seat-entiteten och SeatRepository i applikationen. Hur interagerar de med Hibernate?
 - Beskriv hur de samverkar med Hibernate och databasen.
 
@@ -158,7 +156,7 @@ Man kan använda de frågor som är inbyggda, som `findAll()` eller skriva egna,
 
 Detta är allt jag behöver skriva för att få fungerande ORM i applikationen. Spring själv hanterar kommunikation med den egentliga databasen, så inga större ändringar i koden skulle behövas om jag bytte från H2 till t.ex Postgres eller SQLite.
 
-### 2. Nullsäkerhet i Kotlin och JPA
+## 2. Nullsäkerhet i Kotlin och JPA
 Hur fungerar null-säkerhet i Kotlin? Förklara särskilt:
 - Skillnaden mellan en nullable och en non-nullable variabel.
 - Varför ett databasgenererat ID kan behöva vara nullable i en JPA-entitet.
@@ -205,7 +203,7 @@ Dvs att ID måste vara mutable med null som startvärde.
 
 Om ID:et skapas vid instansiering så behöver det inte vara null.
 
-### 3. Skapa initial data
+## 3. Skapa initial data
 
 *Vad gör funktionen createInitialData() i MainController?*
 
@@ -219,10 +217,67 @@ Den tar en `Collection` och sparar alla element i databasen. Om ett element reda
 
 ### Hur sparas informationen i databasen?
 
-Jag skapar en separat lista som filtrerar bort alla säten som redan är sparade i databasen, och sparar endast de som inte redan finns.
+Alla 540 platser sparas med `saveAll()`. Eftersom primärnyckeln är `"$row$num"` så slipper man få dubbletter.
 
-`val seatsToSave = allSeats.filter { !savedSeats.contains("${it.row}${it.num}") }`
+### Vad händer när funktionen anropar homePage(model)?
 
-Egentligen skulle detta kunna undvikas med ett determenistiskt primärnyckel från `row` och `number`
+I min funktion så kör jag en enkel `redirect` till `/` vilket anropar homePage och skickar användaren till **SeatBooking.html**
 
-- Vad händer när funktionen anropar homePage(model)?
+## 4. Hämta platser från databasen
+
+### Skriv ett exempel på en metod i SeatRepository som hämtar alla platser i en viss rad, till exempel rad A
+
+`fun findAllByRow(row: Char): Set<Seat>`
+
+### Förklara hur Spring Data JPA vet vilken fråga som ska köras utifrån metodens namn
+
+~~Magi~~ Genom att se på metodnamnen efter nyckelord, variabelnamn och returvärden, så kan Spring Data lista ut vad det är för databasfråga som görs.
+
+`findAllByRowOrderByNum(row: Char): List<Seat>`
+
+Här används nyckelorden `Find`, `All` `OrderBy`, tillsammans med värden `Row` och `Num` med returtypen `List<Seat>`
+
+Då letar Spring Data JPA efter alla platser där row matchar indatan, sorterad efter platssiffra.
+
+Den stora nackdelen är att dessa metodnamn kan bli långa, eller att man skriver fel utan att få varning.
+
+Då är custom query bättre.
+
+# 5. Vanlig klass eller data class?
+*I JPA-övningen använder vi en vanlig Kotlin-klass för Seat i stället för en data class.*
+
+*Förklara varför en vanlig klass ofta är ett bättre val för JPA-entiteter.*
+
+*Nämn minst två egenskaper hos Kotlin data class som kan skapa problem när klassen används som en JPA-entitet.*
+
+`data class` är en read-only class likt Javas `record`.
+
+Dessa klasser är gjorda för att lagra data, inte representera föränderliga entiteter i en databas.
+
+T.ex skulle databas-genererade ID:n inte fungera eftersom dessa måste vara föränderliga och satta till null som startvärde.
+
+Alla andra värden skulle också vara oföränderliga, så om man har en `User` data class, med användarnamn, epost och lösenord, skulle det inte gå att ändra något av dessa egenskaper.
+
+`data class` är lämpade för DTO som skapas, skickas, sedan slängs bort från minnet.
+
+# 6. Databasgenererade ID:n
+I Seat-entiteten används @Id och @GeneratedValue.
+
+Förklara:
+1. Vad dessa annoteringar gör.
+2. När ID:t får sitt värde.
+3. Varför ID-fältet kan deklareras som Long? och få startvärdet null.
+
+Jag ändrade så att primär nycklen en kombination av rad och nummer för att unvika dubbletter.
+```
+@Id
+var id: String = "$row$num"
+```
+
+Med `@GeneratedValue` skulle varje besök till `/bootstrap` skapa 520 till sittplatser.
+
+Annars förklaras det såhär:
+
+- `@Id` berättar för databasen vad primärnyckeln ska vara.
+- `@GeneratedValue` Säger åt databasen att generera en nyckel själv
+- Det deklareras som Long? med startvärde null eftersom det är databasen som ska generera nyckeln, vilket först händer när vi kör `seatRepository.save(newSeat)`, innan dess ska det inte finnas något id.

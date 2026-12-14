@@ -16,8 +16,7 @@ class Seat(
 ) {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    var id: Long? = null
+    var id: String = "$row$num" // A nice deterministic primary key
 
     override fun toString(): String = "Seat $row-$num $$price ($description)"
 }

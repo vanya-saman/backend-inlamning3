@@ -22,14 +22,8 @@ class MainController(
 
     @GetMapping("/bootstrap")
     fun createInitialData(): String {
-        val savedSeats: Set<String> = seatRepository.findAll().map { "${it.row}${it.num}" }.toSet()
         val allSeats: List<Seat> = theaterService.createSeats()
-
-        // Prevents the same seat from being persisted twice
-        val seatsToSave = allSeats.filter { !savedSeats.contains("${it.row}${it.num}") }
-
-        seatRepository.saveAll(seatsToSave)
-
+        seatRepository.saveAll(allSeats)
         return "redirect:/"
     }
 
