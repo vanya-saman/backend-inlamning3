@@ -37,7 +37,7 @@ Det som händer när formuläret är skickat:
 
 - Den kollar om den är tillgänglig med `BookingService`
 
-- Returnerar en model med svaret.
+- Returnerar en model svaret.
 
 
 ## 2. Kotlin jämfört med Java
@@ -82,19 +82,25 @@ var description: String
         "Seat $row-$num $$price ($description)"
 }
 ```
-Jag vågar inte ens skriva detta i Java, eftersom det skulle fylla hela denna dokument.
+Jag vågar inte skriva detta i Java, eftersom det skulle fylla hela denna dokument.
 
 ### 3. Villkorlig hantering av värden som kan vara null.
 
-Om du har en DTO som ska mutera ett visst värde, men det värdet kan vara null, så måste man se till att det värdet inte är null *innan* man gör något. T.ex, om man vill skicka **country_code**.
+Om du har en DTO som ska mutera ett visst värde, men det värdet kan vara null, så måste man se till att det värdet inte är null *innan* man gör något.
 
-Kotlin tillåter det här på en enkel rad med hjälp av `let`
+Kotlin låter dig göra det här med `let`.
+
+Ett exempel är från en annan Spring + Kotlin backend jag skrev, där en omslagsbild kan antingen vara null, eller vara en omslagsbild-DTO
+
 
 ```
-country_code = user.country.let{ countryService.resolveCountryCode(it) }
+return GalleryDto(
+    ...
+    cover = gallery.cover?.let { cover -> toCoverDto(gallery.id, cover) },
+)
 ```
 
-Om country är null, så händer inget, och country_code blir null.
+Om gallery.cover är null, så blir cover också null utan *NullPointerException*.
 
 ## 3. Förbättra find()-funktionen
 
