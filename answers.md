@@ -268,7 +268,7 @@ Förklara:
 2. När ID:t får sitt värde.
 3. Varför ID-fältet kan deklareras som Long? och få startvärdet null.
 
-Jag ändrade så att primär nycklen är en kombination av rad och nummer för att unvika dubbletter.
+Jag ändrade så att primär nycklen är en kombination av rad och nummer för att undvika dubbletter.
 ```
 @Id
 var id: String = "$row$num"
