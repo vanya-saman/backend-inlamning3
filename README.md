@@ -14,5 +14,5 @@ En samling av REST-endpoints för en bilverkstad med bilar och kunder.
 
 ### Allt görs i webbläsaren
 
-- http://localhost:8080/bootstrap - Fyll databasen
+- http://localhost:8080/bootstrap - Fyll databasen (Börja här)
 - http://localhost:8080 - Sök säten
